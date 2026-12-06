@@ -22,7 +22,7 @@ The project works trunk-based (see the `trunk-based-development` rule): `main` i
 `<type>/<short-kebab-description>`:
 
 - `fix/` for a bug, e.g. `fix/search-field-drops-characters`
-- `feature/` for a new feature, e.g. `feature/recurring-transaction-end-date`
+- `feat/` for a new feature, e.g. `feat/recurring-transaction-end-date`
 
 Describe the behaviour, not the file or the class touched.
 
