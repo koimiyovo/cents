@@ -4,7 +4,6 @@ import com.kyovo.cents.domain.model.AccountId
 import com.kyovo.cents.domain.model.ReceiptDraft
 import com.kyovo.cents.domain.model.TransactionId
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 import java.math.BigDecimal
 import java.time.Instant
@@ -191,8 +190,10 @@ class TransactionFormReceiptTest
         val editing = emptyForm.copy(editingId = TransactionId(UUID.fromString("33333333-3333-3333-3333-333333333333")))
         val receipt = receipt(merchant = "Carrefour", date = null, total = BigDecimal("8.90"))
 
-        // When / Then
-        assertThatThrownBy { editing.withReceipt(receipt, fractionDigits = 2, now = now, zone = zone) }
-            .isInstanceOf(IllegalArgumentException::class.java)
+        // When
+        val failure = runCatching { editing.withReceipt(receipt, fractionDigits = 2, now = now, zone = zone) }.exceptionOrNull()
+
+        // Then
+        assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
     }
 }
