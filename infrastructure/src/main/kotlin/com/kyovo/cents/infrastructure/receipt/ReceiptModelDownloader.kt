@@ -1,5 +1,8 @@
 package com.kyovo.cents.infrastructure.receipt
 
+import com.kyovo.cents.domain.exception.ReceiptModelDownloadFailedException
+import com.kyovo.cents.domain.model.ModelDownloadProgress
+import com.kyovo.cents.domain.port.output.ReceiptModelStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -18,7 +21,7 @@ class ReceiptModelDownloader(
     private val url: String,
     private val sha256: String,
     private val modelFile: File
-)
+) : ReceiptModelStore
 {
     private companion object
     {
@@ -33,7 +36,19 @@ class ReceiptModelDownloader(
     val isDownloaded: Boolean
         get() = modelFile.isFile
 
-    suspend fun download(onProgress: (ModelDownloadProgress) -> Unit)
+    override suspend fun download(onProgress: (ModelDownloadProgress) -> Unit)
+    {
+        try
+        {
+            downloadIfMissing(onProgress)
+        }
+        catch (failure: IOException)
+        {
+            throw ReceiptModelDownloadFailedException(failure)
+        }
+    }
+
+    private suspend fun downloadIfMissing(onProgress: (ModelDownloadProgress) -> Unit)
     {
         if (isDownloaded) return
 

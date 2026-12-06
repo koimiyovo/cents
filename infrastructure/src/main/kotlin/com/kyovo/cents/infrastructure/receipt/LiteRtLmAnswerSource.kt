@@ -6,6 +6,7 @@ import com.google.ai.edge.litertlm.Engine
 import com.google.ai.edge.litertlm.EngineConfig
 import com.google.ai.edge.litertlm.LiteRtLmJniException
 import com.google.ai.edge.litertlm.SamplerConfig
+import com.kyovo.cents.domain.exception.ReceiptModelNotDownloadedException
 import com.kyovo.cents.domain.exception.ReceiptReaderUnavailableException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,7 +16,7 @@ class LiteRtLmAnswerSource(private val modelFile: File, private val cacheDirecto
 {
     override suspend fun answerTo(prompt: String): String
     {
-        if (!modelFile.isFile) throw ReceiptReaderUnavailableException(null)
+        if (!modelFile.isFile) throw ReceiptModelNotDownloadedException()
 
         return withContext(Dispatchers.Default) { generateAnswer(prompt) }
     }

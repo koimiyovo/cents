@@ -1,5 +1,7 @@
 package com.kyovo.cents.infrastructure.receipt
 
+import com.kyovo.cents.domain.exception.ReceiptModelDownloadFailedException
+import com.kyovo.cents.domain.model.ModelDownloadProgress
 import com.kyovo.cents.infrastructure.persistence.realTime
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -11,7 +13,6 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.io.IOException
 import java.security.MessageDigest
 
 class ReceiptModelDownloaderTest
@@ -136,7 +137,8 @@ class ReceiptModelDownloaderTest
         val failure = runCatching { downloader(sha256Of(byteArrayOf(1))).download { } }.exceptionOrNull()
 
         // Then
-        assertThat(failure).isInstanceOf(ReceiptModelCorruptedException::class.java)
+        assertThat(failure).isInstanceOf(ReceiptModelDownloadFailedException::class.java)
+        assertThat(failure!!.cause).isInstanceOf(ReceiptModelCorruptedException::class.java)
         assertThat(modelFile()).doesNotExist()
         assertThat(partialFile()).doesNotExist()
     }
@@ -151,7 +153,8 @@ class ReceiptModelDownloaderTest
         val failure = runCatching { downloader(modelSha256).download { } }.exceptionOrNull()
 
         // Then
-        assertThat(failure).isInstanceOf(ReceiptModelServerException::class.java).isInstanceOf(IOException::class.java)
+        assertThat(failure).isInstanceOf(ReceiptModelDownloadFailedException::class.java)
+        assertThat(failure!!.cause).isInstanceOf(ReceiptModelServerException::class.java)
         assertThat(modelFile()).doesNotExist()
     }
 
@@ -209,7 +212,20 @@ class ReceiptModelDownloaderTest
         val failure = runCatching { downloader(modelSha256).download { } }.exceptionOrNull()
 
         // Then
-        assertThat(failure).isInstanceOf(ReceiptModelServerException::class.java)
+        assertThat(failure).isInstanceOf(ReceiptModelDownloadFailedException::class.java)
         assertThat(partialFile()).doesNotExist()
+    }
+
+    @Test
+    fun `given a server that cannot be reached when downloading then the download fails`() = realTime()
+    {
+        // Given
+        server.close()
+
+        // When
+        val failure = runCatching { downloader(modelSha256).download { } }.exceptionOrNull()
+
+        // Then
+        assertThat(failure).isInstanceOf(ReceiptModelDownloadFailedException::class.java)
     }
 }
