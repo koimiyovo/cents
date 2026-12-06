@@ -94,13 +94,65 @@ class ReceiptDraftVerifierTest
     }
 
     @Test
-    fun `given a date that is not written on the receipt when verifying then the date is dropped`()
+    fun `given a date that the receipt does not show when verifying then the date written on the receipt replaces it`()
+    {
+        // Given
+        val draft = draftOf(LocalDate.of(2026, 3, 12), null)
+
+        // When
+        val verified = verifier.verify(draft, "Le 03/12/2026 a 08:14")
+
+        // Then
+        assertThat(verified.date).isEqualTo(LocalDate.of(2026, 12, 3))
+    }
+
+    @Test
+    fun `given no date from the model when verifying then the date written on the receipt is used`()
+    {
+        // Given
+        val draft = draftOf(null, null)
+
+        // When
+        val verified = verifier.verify(draft, "Le 03/12/2026 a 08:14")
+
+        // Then
+        assertThat(verified.date).isEqualTo(LocalDate.of(2026, 12, 3))
+    }
+
+    @Test
+    fun `given a receipt with two dates and the model's date among them when verifying then the model's date is kept`()
+    {
+        // Given
+        val draft = draftOf(LocalDate.of(2026, 12, 3), null)
+
+        // When
+        val verified = verifier.verify(draft, "Valable jusqu'au 31/12/2026\nAchat du 03/12/2026")
+
+        // Then
+        assertThat(verified.date).isEqualTo(LocalDate.of(2026, 12, 3))
+    }
+
+    @Test
+    fun `given a receipt with two dates and a date from the model that is none of them when verifying then the first date of the receipt is used`()
+    {
+        // Given
+        val draft = draftOf(LocalDate.of(2026, 3, 12), null)
+
+        // When
+        val verified = verifier.verify(draft, "Achat du 03/12/2026\nValable jusqu'au 31/12/2026")
+
+        // Then
+        assertThat(verified.date).isEqualTo(LocalDate.of(2026, 12, 3))
+    }
+
+    @Test
+    fun `given a receipt without any date when verifying then there is no date`()
     {
         // Given
         val draft = draftOf(LocalDate.of(2026, 12, 8), null)
 
         // When
-        val verified = verifier.verify(draft, "Le 03/12/2026 a 08:14")
+        val verified = verifier.verify(draft, "CARREFOUR TOTAL 9,10")
 
         // Then
         assertThat(verified.date).isNull()

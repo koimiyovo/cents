@@ -11,6 +11,7 @@ class ReceiptPrompt
                 "Answer with only a JSON object, with no other text: " +
                 "{\"merchant\": string, \"date\": \"YYYY-MM-DD\", \"total\": number}. " +
                 "Use null for what you cannot find. " +
+                "Dates on the receipt are written day/month/year: 03/12/2026 is 3 December 2026. " +
                 "The total is the final amount paid, written with a decimal point.\n\nReceipt:\n"
     }
 

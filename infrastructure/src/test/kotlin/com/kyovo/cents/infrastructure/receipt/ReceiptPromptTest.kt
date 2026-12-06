@@ -31,6 +31,16 @@ class ReceiptPromptTest
     }
 
     @Test
+    fun `when building the prompt then it says that dates are written day first`()
+    {
+        // When
+        val prompt = receiptPrompt.build("CARREFOUR")
+
+        // Then
+        assertThat(prompt).contains("day/month/year", "03/12/2026 is 3 December 2026")
+    }
+
+    @Test
     fun `given a text longer than the limit when building the prompt then its start and its end are kept`()
     {
         // Given

@@ -14,7 +14,8 @@ class ReceiptDraftVerifier
     fun verify(draft: ReceiptDraft, receiptText: String): ReceiptDraft
     {
         val total = draft.total?.takeIf { amountsIn(receiptText).any { amount -> amount.compareTo(it) == 0 } }
-        val date = draft.date?.takeIf { datesIn(receiptText).contains(it) }
+        val datesOnReceipt = datesIn(receiptText)
+        val date = draft.date?.takeIf { datesOnReceipt.contains(it) } ?: datesOnReceipt.firstOrNull()
         return draft.copy(date = date, total = total)
     }
 
