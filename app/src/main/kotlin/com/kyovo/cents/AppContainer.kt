@@ -160,8 +160,8 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     {
         const val FRANKFURTER_URL = "https://api.frankfurter.dev"
         const val RECEIPT_MODEL_FILE_NAME = "receipt-model.litertlm"
-        const val PROVISIONAL_RECEIPT_MODEL_URL = "https://centimes.fr/models/gemma3-1b-it-int4.litertlm"
-        const val PROVISIONAL_RECEIPT_MODEL_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
+        const val RECEIPT_MODEL_URL = "https://github.com/koimiyovo/cents/releases/download/1.0/gemma3-1b-it-int4.litertlm"
+        const val RECEIPT_MODEL_SHA256 = "1325ae366d31950f137c9c357b9fa89448b176d76998180c08ceaca78bba98be"
     }
 
     private val accountRepository = persistence.accounts
@@ -207,7 +207,7 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     )
     val readReceipt: ReadReceiptUseCase = ReadReceiptService(receiptReader)
     val downloadReceiptModel: DownloadReceiptModelUseCase = DownloadReceiptModelService(
-        ReceiptModelDownloader.create(PROVISIONAL_RECEIPT_MODEL_URL, PROVISIONAL_RECEIPT_MODEL_SHA256, receiptModelFile)
+        ReceiptModelDownloader.create(RECEIPT_MODEL_URL, RECEIPT_MODEL_SHA256, receiptModelFile)
     )
 
     val listAccounts: ListAccountsUseCase = ListAccountsService(accountRepository)
