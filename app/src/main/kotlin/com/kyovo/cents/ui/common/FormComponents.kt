@@ -227,23 +227,35 @@ internal fun rememberSyncedTextFieldState(value: String, onValueChange: (String)
 {
     val textState = rememberTextFieldState(value)
     val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val tracker = remember { EditTracker(value) }
     // Bumped after every report so the effect below runs even when the form kept the same value.
     var reports by remember { mutableIntStateOf(0) }
     LaunchedEffect(textState)
     {
         snapshotFlow { textState.text.toString() }.drop(1).collect {
+            tracker.sent++
+            tracker.lastReported = it
             currentOnValueChange(it)
             reports++
         }
     }
     LaunchedEffect(value, reports)
     {
-        if (textState.text.toString() != value)
-        {
-            textState.setTextAndPlaceCursorAtEnd(value)
-        }
+        // A newer edit has been reported since this composition: its own pass will settle the field, and
+        // putting back an older value now would swallow what was just typed.
+        if (reports != tracker.sent) return@LaunchedEffect
+        val typed = textState.text.toString()
+        // Typed but not reported yet: same reason.
+        if (typed == value || typed != tracker.lastReported) return@LaunchedEffect
+        textState.setTextAndPlaceCursorAtEnd(value)
     }
     return textState
+}
+
+/** What [rememberSyncedTextFieldState] knows of the edits reported so far. */
+private class EditTracker(var lastReported: String)
+{
+    var sent: Int = 0
 }
 
 /** The threshold slider shared by the budget and project forms: [percent] snapped by the form to its steps. */
