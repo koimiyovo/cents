@@ -69,12 +69,35 @@ private fun anExistingExpenseOn(accountId: AccountId): Transaction
 private object UnusedByScanning : RecordTransactionUseCase, RecordTransferUseCase, UpdateTransactionUseCase,
     DeleteTransactionUseCase, CreateSubcategoryUseCase, CheckBudgetAlertsUseCase
 {
-    override suspend fun record(command: RecordTransactionCommand): Transaction = error("not used")
-    override suspend fun record(command: RecordTransferCommand): TransferResult = error("not used")
-    override suspend fun update(command: UpdateTransactionCommand): Transaction = error("not used")
-    override suspend fun delete(id: TransactionId) = error("not used")
-    override suspend fun create(command: CreateSubcategoryCommand): Subcategory = error("not used")
-    override suspend fun check(month: YearMonth): List<BudgetAlert> = emptyList()
+    override suspend fun record(command: RecordTransactionCommand): Transaction
+    {
+        error("not used")
+    }
+
+    override suspend fun record(command: RecordTransferCommand): TransferResult
+    {
+        error("not used")
+    }
+
+    override suspend fun update(command: UpdateTransactionCommand): Transaction
+    {
+        error("not used")
+    }
+
+    override suspend fun delete(id: TransactionId)
+    {
+        error("not used")
+    }
+
+    override suspend fun create(command: CreateSubcategoryCommand): Subcategory
+    {
+        error("not used")
+    }
+
+    override suspend fun check(month: YearMonth): List<BudgetAlert>
+    {
+        return emptyList()
+    }
 }
 
 @ExtendWith(MainDispatcherExtension::class)

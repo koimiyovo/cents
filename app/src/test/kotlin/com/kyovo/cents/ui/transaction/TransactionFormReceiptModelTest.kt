@@ -8,11 +8,8 @@ import com.kyovo.cents.domain.model.AccountCurrency
 import com.kyovo.cents.domain.model.AccountId
 import com.kyovo.cents.domain.model.AccountName
 import com.kyovo.cents.domain.model.AccountType
-import com.kyovo.cents.domain.model.Money
 import com.kyovo.cents.domain.model.ModelDownloadProgress
 import com.kyovo.cents.domain.model.ReceiptDraft
-import com.kyovo.cents.domain.model.RecordableTransactionCategory
-import com.kyovo.cents.domain.model.TransactionTitle
 import com.kyovo.cents.domain.model.Transaction
 import com.kyovo.cents.domain.model.TransactionId
 import com.kyovo.cents.domain.model.TransferResult
@@ -54,29 +51,38 @@ private fun anAccountIn(currencyCode: String): Account
     )
 }
 
-private fun anExistingExpenseOn(accountId: AccountId): Transaction
-{
-    return Transaction.recorded(
-        id = TransactionId(UUID.randomUUID()),
-        accountId = accountId,
-        amount = Money(1_250),
-        title = TransactionTitle("Courses"),
-        category = RecordableTransactionCategory.EXPENSE,
-        subcategory = null,
-        description = null,
-        date = NOW,
-    )
-}
-
 private object UnusedByModelDownload : RecordTransactionUseCase, RecordTransferUseCase, UpdateTransactionUseCase,
     DeleteTransactionUseCase, CreateSubcategoryUseCase, CheckBudgetAlertsUseCase
 {
-    override suspend fun record(command: RecordTransactionCommand): Transaction = error("not used")
-    override suspend fun record(command: RecordTransferCommand): TransferResult = error("not used")
-    override suspend fun update(command: UpdateTransactionCommand): Transaction = error("not used")
-    override suspend fun delete(id: TransactionId) = error("not used")
-    override suspend fun create(command: CreateSubcategoryCommand): Subcategory = error("not used")
-    override suspend fun check(month: YearMonth): List<BudgetAlert> = emptyList()
+    override suspend fun record(command: RecordTransactionCommand): Transaction
+    {
+        error("not used")
+    }
+
+    override suspend fun record(command: RecordTransferCommand): TransferResult
+    {
+        error("not used")
+    }
+
+    override suspend fun update(command: UpdateTransactionCommand): Transaction
+    {
+        error("not used")
+    }
+
+    override suspend fun delete(id: TransactionId)
+    {
+        error("not used")
+    }
+
+    override suspend fun create(command: CreateSubcategoryCommand): Subcategory
+    {
+        error("not used")
+    }
+
+    override suspend fun check(month: YearMonth): List<BudgetAlert>
+    {
+        return emptyList()
+    }
 }
 
 @ExtendWith(MainDispatcherExtension::class)
