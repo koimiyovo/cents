@@ -160,8 +160,8 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     {
         const val FRANKFURTER_URL = "https://api.frankfurter.dev"
         const val RECEIPT_MODEL_FILE_NAME = "receipt-model.litertlm"
-        const val RECEIPT_MODEL_URL = "https://github.com/koimiyovo/cents/releases/download/1.0/gemma3-1b-it-int4.litertlm"
-        const val RECEIPT_MODEL_SHA256 = "1325ae366d31950f137c9c357b9fa89448b176d76998180c08ceaca78bba98be"
+        const val RECEIPT_MODEL_URL = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it.litertlm"
+        const val RECEIPT_MODEL_SHA256 = "181938105e0eefd105961417e8da75903eacda102c4fce9ce90f50b97139a63c"
     }
 
     private val accountRepository = persistence.accounts
