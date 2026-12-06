@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.android.gms.tasks.Task
 import com.google.mlkit.common.MlKitException
 import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.kyovo.cents.domain.exception.ReceiptNotReadableException
@@ -17,6 +18,8 @@ import kotlin.coroutines.resumeWithException
 
 class MlKitTextSource(private val context: Context) : ReceiptTextSource
 {
+    private val layout = ReceiptTextLayout()
+
     override suspend fun textOf(imageUri: String): String
     {
         try
@@ -41,8 +44,23 @@ class MlKitTextSource(private val context: Context) : ReceiptTextSource
     private suspend fun recognize(image: InputImage): String
     {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS).use { recognizer ->
-            return recognizer.process(image).await().text
+            return layoutOf(recognizer.process(image).await())
         }
+    }
+
+    private fun layoutOf(recognized: Text): String
+    {
+        val pieces = recognized.textBlocks
+            .flatMap { block -> block.lines }
+            .mapNotNull { line -> positionedTextOf(line) }
+        if (pieces.isEmpty()) return recognized.text
+        return layout.textOf(pieces)
+    }
+
+    private fun positionedTextOf(line: Text.Line): PositionedText?
+    {
+        val box = line.boundingBox ?: return null
+        return PositionedText(line.text, box.left, box.top, box.bottom)
     }
 
     private suspend fun <T> Task<T>.await(): T
