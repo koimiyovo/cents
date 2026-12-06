@@ -40,6 +40,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.okhttp.coroutines)
+    implementation(libs.mlkit.genai.prompt)
+    implementation(libs.mlkit.text.recognition)
     ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)
