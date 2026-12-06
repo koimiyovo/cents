@@ -11,10 +11,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -32,9 +31,9 @@ import com.kyovo.cents.ui.common.AmountField
 import com.kyovo.cents.ui.common.ErrorText
 import com.kyovo.cents.ui.common.SectionLabel
 import com.kyovo.cents.ui.common.SubmitButton
+import com.kyovo.cents.ui.common.ThresholdSlider
 import com.kyovo.cents.ui.home.DarkAccountsPalette
 import com.kyovo.cents.ui.home.LightAccountsPalette
-import kotlin.math.roundToInt
 
 /**
  * Bottom sheet that sets one subcategory's budget for a month: the monthly limit, and the alert threshold — the
@@ -58,7 +57,10 @@ fun BudgetFormSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
         containerColor = palette.background,
         contentColor = palette.textPrimary,
     ) {
@@ -98,21 +100,11 @@ fun BudgetFormSheet(
 
             val thresholdLabel = stringResource(R.string.budget_form_threshold_label, form.thresholdPercent)
             SectionLabel(palette, thresholdLabel)
-            Slider(
-                // The label above is a separate Text: name the slider with it.
-                modifier = Modifier.semantics { contentDescription = thresholdLabel },
-                value = form.thresholdPercent.toFloat(),
-                // The form snaps what the slider reports to its steps, so the thumb never rests between two.
-                onValueChange = { onThresholdChange(it.roundToInt()) },
-                valueRange = THRESHOLD_SLIDER_MIN_PERCENT.toFloat()..THRESHOLD_SLIDER_MAX_PERCENT.toFloat(),
-                steps = THRESHOLD_SLIDER_STEPS,
-                colors = SliderDefaults.colors(
-                    thumbColor = palette.iconToneGreen,
-                    activeTrackColor = palette.iconToneGreen,
-                    inactiveTrackColor = palette.divider,
-                    activeTickColor = palette.heroOnCardPrimary,
-                    inactiveTickColor = palette.textMuted,
-                ),
+            ThresholdSlider(
+                palette = palette,
+                label = thresholdLabel,
+                percent = form.thresholdPercent,
+                onPercentChange = { onThresholdChange(it) },
             )
             Text(
                 text = stringResource(R.string.budget_form_threshold_hint, form.thresholdPercent),

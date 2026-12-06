@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -113,15 +114,15 @@ internal fun NameAndEmojiField(
                 )
             }
             Spacer(Modifier.width(12.dp))
+            val nameState = rememberSyncedTextFieldState(name, onNameChange)
             Box(modifier = Modifier.weight(1f)) {
                 if (name.isEmpty())
                 {
                     Text(text = placeholder, color = palette.textMuted, fontSize = 15.sp)
                 }
                 BasicTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    singleLine = true,
+                    state = nameState,
+                    lineLimits = TextFieldLineLimits.SingleLine,
                     textStyle = TextStyle(color = palette.textPrimary, fontSize = 15.sp),
                     cursorBrush = SolidColor(palette.textPrimary),
                     keyboardOptions = KeyboardOptions(

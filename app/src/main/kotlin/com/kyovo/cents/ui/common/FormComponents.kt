@@ -12,8 +12,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,7 +49,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kyovo.cents.R
 import com.kyovo.cents.domain.model.AccountCurrency
+import com.kyovo.cents.ui.budget.THRESHOLD_SLIDER_MAX_PERCENT
+import com.kyovo.cents.ui.budget.THRESHOLD_SLIDER_MIN_PERCENT
+import com.kyovo.cents.ui.budget.THRESHOLD_SLIDER_STEPS
 import com.kyovo.cents.ui.home.AccountsPalette
+import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.drop
 
 // Field building blocks shared by the bottom-sheet forms (new transaction, new account).
 
@@ -52,6 +71,7 @@ internal fun AmountField(
 )
 {
     val amountLabel = stringResource(R.string.a11y_amount_field)
+    val textState = rememberSyncedTextFieldState(value, onValueChange)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -61,9 +81,8 @@ internal fun AmountField(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = true,
+            state = textState,
+            lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = TextStyle(
                 color = if (error) palette.error else palette.textPrimary,
                 fontSize = textSize,
@@ -75,7 +94,7 @@ internal fun AmountField(
                 .weight(1f)
                 .semantics { contentDescription = amountLabel }
                 .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier),
-            decorationBox = { innerField ->
+            decorator = TextFieldDecorator { innerField ->
                 Box {
                     if (value.isEmpty())
                     {
@@ -107,6 +126,7 @@ internal fun FormTextField(
     focusRequester: FocusRequester? = null,
 )
 {
+    val textState = rememberSyncedTextFieldState(value, onValueChange)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -119,9 +139,8 @@ internal fun FormTextField(
             Text(text = placeholder, color = palette.textMuted, fontSize = 15.sp)
         }
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = singleLine,
+            state = textState,
+            lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
             textStyle = TextStyle(color = palette.textPrimary, fontSize = 15.sp),
             cursorBrush = SolidColor(palette.textPrimary),
             keyboardOptions = keyboardOptions,
@@ -196,4 +215,59 @@ internal fun SubmitButton(palette: AccountsPalette, label: String, onClick: () -
             fontWeight = FontWeight.SemiBold,
         )
     }
+}
+
+/**
+ * A [androidx.compose.foundation.text.input.TextFieldState] that follows [value] (the form's source of truth)
+ * and reports each edit through [onValueChange]. When the form refuses or reshapes an edit, the field shows
+ * what the form kept instead of what was typed.
+ */
+@Composable
+internal fun rememberSyncedTextFieldState(value: String, onValueChange: (String) -> Unit): androidx.compose.foundation.text.input.TextFieldState
+{
+    val textState = rememberTextFieldState(value)
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    // Bumped after every report so the effect below runs even when the form kept the same value.
+    var reports by remember { mutableIntStateOf(0) }
+    LaunchedEffect(textState)
+    {
+        snapshotFlow { textState.text.toString() }.drop(1).collect {
+            currentOnValueChange(it)
+            reports++
+        }
+    }
+    LaunchedEffect(value, reports)
+    {
+        if (textState.text.toString() != value)
+        {
+            textState.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    return textState
+}
+
+/** The threshold slider shared by the budget and project forms: [percent] snapped by the form to its steps. */
+@Composable
+internal fun ThresholdSlider(palette: AccountsPalette, label: String, percent: Int, onPercentChange: (Int) -> Unit)
+{
+    val sliderState = rememberSliderState(
+        value = percent.toFloat(),
+        steps = THRESHOLD_SLIDER_STEPS,
+        trackRange = THRESHOLD_SLIDER_MIN_PERCENT.toFloat()..THRESHOLD_SLIDER_MAX_PERCENT.toFloat(),
+    )
+    sliderState.value = percent.toFloat()
+    Slider(
+        // The label above is a separate Text: name the slider with it.
+        modifier = Modifier.semantics { contentDescription = label },
+        state = sliderState,
+        // The form snaps what the slider reports to its steps, so the thumb never rests between two.
+        onValueChange = { onPercentChange(it.roundToInt()) },
+        colors = SliderDefaults.colors(
+            thumbColor = palette.iconToneGreen,
+            activeTrackColor = palette.iconToneGreen,
+            inactiveTrackColor = palette.divider,
+            activeTickColor = palette.heroOnCardPrimary,
+            inactiveTickColor = palette.textMuted,
+        ),
+    )
 }

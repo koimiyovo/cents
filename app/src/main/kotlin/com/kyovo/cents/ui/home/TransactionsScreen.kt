@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.kyovo.cents.ui.common.decorative
+import com.kyovo.cents.ui.common.rememberSyncedTextFieldState
 import com.kyovo.cents.ui.common.foldState
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +40,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DateRangePicker
@@ -598,6 +600,7 @@ private fun StatPill(
 internal fun SearchField(palette: AccountsPalette, query: String, onQueryChange: (String) -> Unit)
 {
     val searchLabel = stringResource(R.string.transactions_search_placeholder)
+    val textState = rememberSyncedTextFieldState(query, onQueryChange)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -618,9 +621,8 @@ internal fun SearchField(palette: AccountsPalette, query: String, onQueryChange:
                 )
             }
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
+                state = textState,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 textStyle = TextStyle(color = palette.textPrimary, fontSize = 14.sp),
                 cursorBrush = SolidColor(palette.textPrimary),
                 modifier = Modifier
