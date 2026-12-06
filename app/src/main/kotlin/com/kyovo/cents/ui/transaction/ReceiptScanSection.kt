@@ -69,7 +69,8 @@ private fun ReceiptScanFailure(palette: AccountsPalette, status: ReceiptScanStat
     {
         ReceiptScanStatus.NOT_READABLE -> R.string.receipt_scan_not_readable
         ReceiptScanStatus.UNAVAILABLE -> R.string.receipt_scan_unavailable
-        ReceiptScanStatus.IDLE, ReceiptScanStatus.READING -> return
+        ReceiptScanStatus.IDLE, ReceiptScanStatus.READING,
+        ReceiptScanStatus.MODEL_MISSING, ReceiptScanStatus.DOWNLOADING_MODEL, ReceiptScanStatus.MODEL_DOWNLOAD_FAILED -> return
     }
     Text(text = stringResource(message), color = palette.error, fontSize = 13.sp)
 }

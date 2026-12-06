@@ -95,6 +95,7 @@ class TransactionFormScanReceiptTest
             NoProjectProgress,
             getBudgetCalendar = CalendarMonths,
             readReceipt = readReceipt,
+            downloadReceiptModel = NoReceiptModelDownload,
             now = { NOW },
             zone = ZoneOffset.UTC,
         )

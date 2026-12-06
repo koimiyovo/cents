@@ -135,6 +135,7 @@ class TransactionFormBudgetAlertTest
         NoProjectProgress,
         getBudgetCalendar = calendar,
         readReceipt = NoReceiptRead,
+        downloadReceiptModel = NoReceiptModelDownload,
         now = { NOW },
         zone = PARIS,
     )

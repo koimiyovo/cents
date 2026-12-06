@@ -26,6 +26,7 @@ import com.kyovo.cents.application.usecase.DeleteProjectService
 import com.kyovo.cents.application.usecase.DeleteRecurringTransactionService
 import com.kyovo.cents.application.usecase.DeleteSubcategoryService
 import com.kyovo.cents.application.usecase.DeleteTransactionService
+import com.kyovo.cents.application.usecase.DownloadReceiptModelService
 import com.kyovo.cents.application.usecase.GenerateRecurringTransactionsService
 import com.kyovo.cents.application.usecase.GetAccountBalanceService
 import com.kyovo.cents.application.usecase.GetAccountService
@@ -74,6 +75,7 @@ import com.kyovo.cents.domain.port.input.DeleteProjectUseCase
 import com.kyovo.cents.domain.port.input.DeleteRecurringTransactionUseCase
 import com.kyovo.cents.domain.port.input.DeleteSubcategoryUseCase
 import com.kyovo.cents.domain.port.input.DeleteTransactionUseCase
+import com.kyovo.cents.domain.port.input.DownloadReceiptModelUseCase
 import com.kyovo.cents.domain.port.input.GenerateRecurringTransactionsUseCase
 import com.kyovo.cents.domain.port.input.GetAccountBalanceUseCase
 import com.kyovo.cents.domain.port.input.GetAccountUseCase
@@ -118,6 +120,7 @@ import com.kyovo.cents.infrastructure.receipt.MlKitTextSource
 import com.kyovo.cents.infrastructure.receipt.OnDeviceReceiptReader
 import com.kyovo.cents.infrastructure.receipt.ReceiptDraftParser
 import com.kyovo.cents.infrastructure.receipt.ReceiptDraftVerifier
+import com.kyovo.cents.infrastructure.receipt.ReceiptModelDownloader
 import com.kyovo.cents.infrastructure.receipt.ReceiptPrompt
 import java.io.File
 import com.kyovo.cents.application.usecase.ExportDataService
@@ -157,6 +160,8 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     {
         const val FRANKFURTER_URL = "https://api.frankfurter.dev"
         const val RECEIPT_MODEL_FILE_NAME = "receipt-model.litertlm"
+        const val PROVISIONAL_RECEIPT_MODEL_URL = "https://centimes.fr/models/gemma3-1b-it-int4.litertlm"
+        const val PROVISIONAL_RECEIPT_MODEL_SHA256 = "0000000000000000000000000000000000000000000000000000000000000000"
     }
 
     private val accountRepository = persistence.accounts
@@ -189,17 +194,21 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     val refreshExchangeRates: RefreshExchangeRatesUseCase =
         RefreshExchangeRatesService(FrankfurterExchangeRateProvider.create(FRANKFURTER_URL), exchangeRateRepository)
 
+    private val receiptModelFile = File(context.noBackupFilesDir, RECEIPT_MODEL_FILE_NAME)
     private val receiptReader: ReceiptReader = OnDeviceReceiptReader(
         MlKitTextSource(context),
         FallbackReceiptAnswerSource(
             GeminiNanoAnswerSource(),
-            LiteRtLmAnswerSource(File(context.filesDir, RECEIPT_MODEL_FILE_NAME), context.cacheDir)
+            LiteRtLmAnswerSource(receiptModelFile, context.cacheDir)
         ),
         ReceiptPrompt(),
         ReceiptDraftParser(),
         ReceiptDraftVerifier()
     )
     val readReceipt: ReadReceiptUseCase = ReadReceiptService(receiptReader)
+    val downloadReceiptModel: DownloadReceiptModelUseCase = DownloadReceiptModelService(
+        ReceiptModelDownloader.create(PROVISIONAL_RECEIPT_MODEL_URL, PROVISIONAL_RECEIPT_MODEL_SHA256, receiptModelFile)
+    )
 
     val listAccounts: ListAccountsUseCase = ListAccountsService(accountRepository)
     val listArchivedAccounts: ListArchivedAccountsUseCase =

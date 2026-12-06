@@ -81,6 +81,7 @@ class TransactionFormRepeatViewModelTest
         getProjectProgress = NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
         readReceipt = NoReceiptRead,
+        downloadReceiptModel = NoReceiptModelDownload,
         now = { NOW },
         zone = PARIS,
     )

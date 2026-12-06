@@ -15,6 +15,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 class ReceiptModelDownloader(
     private val client: OkHttpClient,
@@ -23,12 +24,21 @@ class ReceiptModelDownloader(
     private val modelFile: File
 ) : ReceiptModelStore
 {
-    private companion object
+    companion object
     {
-        const val PARTIAL_SUFFIX = ".part"
-        const val BUFFER_SIZE = 64 * 1024
-        const val PARTIAL_CONTENT = 206
-        const val RANGE_NOT_SATISFIABLE = 416
+        fun create(url: String, sha256: String, modelFile: File): ReceiptModelDownloader
+        {
+            val client = OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .build()
+            return ReceiptModelDownloader(client, url, sha256, modelFile)
+        }
+
+        private const val PARTIAL_SUFFIX = ".part"
+        private const val BUFFER_SIZE = 64 * 1024
+        private const val PARTIAL_CONTENT = 206
+        private const val RANGE_NOT_SATISFIABLE = 416
     }
 
     private val partialFile = File(modelFile.parentFile, modelFile.name + PARTIAL_SUFFIX)

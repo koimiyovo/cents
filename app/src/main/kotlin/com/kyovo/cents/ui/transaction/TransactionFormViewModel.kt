@@ -13,6 +13,8 @@ import com.kyovo.cents.domain.exception.DuplicateSubcategoryNameException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryEmojiException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryNameException
 import com.kyovo.cents.domain.exception.ProjectNotFoundException
+import com.kyovo.cents.domain.exception.ReceiptModelDownloadFailedException
+import com.kyovo.cents.domain.exception.ReceiptModelNotDownloadedException
 import com.kyovo.cents.domain.exception.ReceiptNotReadableException
 import com.kyovo.cents.domain.exception.ReceiptReaderUnavailableException
 import com.kyovo.cents.domain.exception.TransactionNotFoundException
@@ -26,6 +28,7 @@ import com.kyovo.cents.domain.model.BudgetAlert
 import com.kyovo.cents.domain.model.BudgetAlertLevel
 import com.kyovo.cents.domain.model.DefaultSubcategories
 import com.kyovo.cents.domain.model.Emoji
+import com.kyovo.cents.domain.model.ModelDownloadProgress
 import com.kyovo.cents.domain.model.Project
 import com.kyovo.cents.domain.model.ReceiptDraft
 import com.kyovo.cents.domain.model.RecordableTransactionCategory
@@ -42,6 +45,7 @@ import com.kyovo.cents.domain.port.input.DeleteTransactionUseCase
 import com.kyovo.cents.domain.port.input.GetBudgetCalendarUseCase
 import com.kyovo.cents.domain.port.input.GetProjectProgressUseCase
 import com.kyovo.cents.domain.port.input.GenerateRecurringTransactionsUseCase
+import com.kyovo.cents.domain.port.input.DownloadReceiptModelUseCase
 import com.kyovo.cents.domain.port.input.ReadReceiptUseCase
 import com.kyovo.cents.domain.port.input.RecordTransactionUseCase
 import com.kyovo.cents.domain.port.input.RecordTransferUseCase
@@ -117,12 +121,18 @@ data class NewSubcategoryDraft(
     val emoji: String? = null,
 )
 
+private val BUSY_RECEIPT_STATUSES = setOf(ReceiptScanStatus.READING, ReceiptScanStatus.DOWNLOADING_MODEL)
+private val OFFERING_MODEL_STATUSES = setOf(ReceiptScanStatus.MODEL_MISSING, ReceiptScanStatus.MODEL_DOWNLOAD_FAILED)
+
 enum class ReceiptScanStatus
 {
     IDLE,
     READING,
     NOT_READABLE,
     UNAVAILABLE,
+    MODEL_MISSING,
+    DOWNLOADING_MODEL,
+    MODEL_DOWNLOAD_FAILED,
 }
 
 /**
@@ -142,6 +152,7 @@ data class TransactionFormUiState(
     val newProject: NewProjectDraft? = null,
     val askNotificationPermission: Boolean = false,
     val receiptScan: ReceiptScanStatus,
+    val receiptModelPercent: Int,
 )
 
 /**
@@ -165,6 +176,7 @@ class TransactionFormViewModel(
     private val getProjectProgress: GetProjectProgressUseCase,
     private val getBudgetCalendar: GetBudgetCalendarUseCase,
     private val readReceipt: ReadReceiptUseCase,
+    private val downloadReceiptModel: DownloadReceiptModelUseCase,
     private val now: () -> Instant = { Instant.now() },
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel()
@@ -214,18 +226,20 @@ class TransactionFormViewModel(
 
     private fun noFormState(): TransactionFormUiState
     {
-        return TransactionFormUiState(receiptScan = ReceiptScanStatus.IDLE)
+        return TransactionFormUiState(receiptScan = ReceiptScanStatus.IDLE, receiptModelPercent = 0)
     }
 
     private var receiptReading: Job? = null
+    private var pendingReceiptUri: String? = null
 
     fun scanReceipt(imageUri: String)
     {
         val state = _uiState.value
         val form = state.form ?: return
         if (form.isEditing) return
-        if (state.receiptScan == ReceiptScanStatus.READING) return
+        if (state.receiptScan in BUSY_RECEIPT_STATUSES) return
 
+        pendingReceiptUri = imageUri
         _uiState.update { it.copy(receiptScan = ReceiptScanStatus.READING) }
         receiptReading = viewModelScope.launch { readReceiptOf(imageUri) }
     }
@@ -238,12 +252,21 @@ class TransactionFormViewModel(
         }
         catch (notReadable: ReceiptNotReadableException)
         {
-            _uiState.update { it.copy(receiptScan = ReceiptScanStatus.NOT_READABLE) }
+            showReceiptScan(ReceiptScanStatus.NOT_READABLE)
+        }
+        catch (notDownloaded: ReceiptModelNotDownloadedException)
+        {
+            showReceiptScan(ReceiptScanStatus.MODEL_MISSING)
         }
         catch (unavailable: ReceiptReaderUnavailableException)
         {
-            _uiState.update { it.copy(receiptScan = ReceiptScanStatus.UNAVAILABLE) }
+            showReceiptScan(ReceiptScanStatus.UNAVAILABLE)
         }
+    }
+
+    private fun showReceiptScan(status: ReceiptScanStatus)
+    {
+        _uiState.update { it.copy(receiptScan = status) }
     }
 
     private fun fillFormFrom(receipt: ReceiptDraft)
@@ -255,10 +278,49 @@ class TransactionFormViewModel(
         }
     }
 
+    fun downloadModel()
+    {
+        val imageUri = pendingReceiptUri ?: return
+        if (_uiState.value.receiptScan !in OFFERING_MODEL_STATUSES) return
+
+        _uiState.update { it.copy(receiptScan = ReceiptScanStatus.DOWNLOADING_MODEL, receiptModelPercent = 0) }
+        receiptReading = viewModelScope.launch { downloadModelThenRead(imageUri) }
+    }
+
+    private suspend fun downloadModelThenRead(imageUri: String)
+    {
+        try
+        {
+            downloadReceiptModel.download { progress -> showModelPercent(progress) }
+        }
+        catch (failed: ReceiptModelDownloadFailedException)
+        {
+            showReceiptScan(ReceiptScanStatus.MODEL_DOWNLOAD_FAILED)
+            return
+        }
+        showReceiptScan(ReceiptScanStatus.READING)
+        readReceiptOf(imageUri)
+    }
+
+    private fun showModelPercent(progress: ModelDownloadProgress)
+    {
+        val percent = if (progress.totalBytes > 0) (progress.downloadedBytes * 100 / progress.totalBytes).toInt() else 0
+        _uiState.update { if (it.receiptModelPercent == percent) it else it.copy(receiptModelPercent = percent) }
+    }
+
+    fun dismissModelOffer()
+    {
+        if (_uiState.value.receiptScan !in OFFERING_MODEL_STATUSES) return
+
+        pendingReceiptUri = null
+        showReceiptScan(ReceiptScanStatus.IDLE)
+    }
+
     private fun stopReadingReceipt()
     {
         receiptReading?.cancel()
         receiptReading = null
+        pendingReceiptUri = null
     }
 
     private fun fractionDigitsOf(form: TransactionFormState): Int =
@@ -286,6 +348,7 @@ class TransactionFormViewModel(
             .singleOrNull()?.id
         _uiState.value = TransactionFormUiState(
             receiptScan = ReceiptScanStatus.IDLE,
+            receiptModelPercent = 0,
             form = TransactionFormState.initial(
                 accounts = accounts,
                 preselectedAccountId = preselectedAccountId ?: onlyAccountId,
@@ -317,6 +380,7 @@ class TransactionFormViewModel(
         _uiState.value =
             TransactionFormUiState(
                 receiptScan = ReceiptScanStatus.IDLE,
+                receiptModelPercent = 0,
                 form = TransactionFormState.editing(transaction, subcategory, project, digits)
             )
     }

@@ -67,6 +67,7 @@ class TransactionFormOpenInProjectTest
         NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
         readReceipt = NoReceiptRead,
+        downloadReceiptModel = NoReceiptModelDownload,
         now = { MOMENT },
     )
 

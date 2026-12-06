@@ -106,6 +106,7 @@ class TransactionFormNewSubcategoryTest
         NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
         readReceipt = NoReceiptRead,
+        downloadReceiptModel = NoReceiptModelDownload,
         now = { MOMENT },
     )
 
@@ -282,7 +283,7 @@ class TransactionFormNewSubcategoryTest
         viewModel.close()
 
         // THEN
-        assertThat(state).isEqualTo(TransactionFormUiState(receiptScan = ReceiptScanStatus.IDLE))
+        assertThat(state).isEqualTo(TransactionFormUiState(receiptScan = ReceiptScanStatus.IDLE, receiptModelPercent = 0))
     }
 
     @Test

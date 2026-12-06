@@ -110,6 +110,7 @@ class TransactionFormProjectAlertTest
         progress,
         getBudgetCalendar = CalendarMonths,
         readReceipt = NoReceiptRead,
+        downloadReceiptModel = NoReceiptModelDownload,
         now = { NOW },
     )
 
