@@ -106,7 +106,10 @@ fun TransactionFormSheet(
     showErrors: Boolean,
     failure: SubmitFailure?,
     receiptScan: ReceiptScanStatus,
+    receiptModelPercent: Int,
     onScanReceipt: (String) -> Unit,
+    onDownloadReceiptModel: () -> Unit,
+    onDeclineReceiptModel: () -> Unit,
     onFormChange: (TransactionFormState) -> Unit,
     onSubmit: () -> Unit,
     onDelete: () -> Unit,
@@ -183,7 +186,9 @@ fun TransactionFormSheet(
             }
             if (!form.isEditing)
             {
-                ReceiptScanSection(palette, receiptScan, onScanReceipt)
+                ReceiptScanSection(
+                    palette, receiptScan, receiptModelPercent, onScanReceipt, onDownloadReceiptModel, onDeclineReceiptModel
+                )
             }
             TypeSelector(
                 palette = palette,

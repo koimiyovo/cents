@@ -6,8 +6,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,7 +25,10 @@ import com.kyovo.cents.ui.home.AccountsPalette
 internal fun ReceiptScanSection(
     palette: AccountsPalette,
     status: ReceiptScanStatus,
-    onPictureChosen: (String) -> Unit
+    modelPercent: Int,
+    onPictureChosen: (String) -> Unit,
+    onDownloadModel: () -> Unit,
+    onDeclineModel: () -> Unit
 )
 {
     val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picture ->
@@ -33,15 +38,38 @@ internal fun ReceiptScanSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp))
     {
-        if (status == ReceiptScanStatus.READING)
+        when (status)
         {
-            ReadingReceipt(palette)
+            ReceiptScanStatus.READING -> ReadingReceipt(palette)
+            ReceiptScanStatus.DOWNLOADING_MODEL -> DownloadingModel(palette, modelPercent)
+            else -> OutlinedFormButton(palette, stringResource(R.string.receipt_scan_button)) { pickPicture.launch(imagesOnly) }
+        }
+        ReceiptScanFailure(palette, status)
+    }
+    if (status == ReceiptScanStatus.MODEL_MISSING || status == ReceiptScanStatus.MODEL_DOWNLOAD_FAILED)
+    {
+        ReceiptModelDialog(palette, status, onDownloadModel, onDeclineModel)
+    }
+}
+
+@Composable
+private fun DownloadingModel(palette: AccountsPalette, percent: Int)
+{
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp))
+    {
+        Text(
+            text = stringResource(R.string.receipt_model_downloading, percent),
+            color = palette.textMuted,
+            fontSize = 13.sp
+        )
+        if (percent > 0)
+        {
+            LinearProgressIndicator(progress = { percent / 100f }, color = palette.iconToneGreen, modifier = Modifier.fillMaxWidth())
         }
         else
         {
-            OutlinedFormButton(palette, stringResource(R.string.receipt_scan_button)) { pickPicture.launch(imagesOnly) }
+            LinearProgressIndicator(color = palette.iconToneGreen, modifier = Modifier.fillMaxWidth())
         }
-        ReceiptScanFailure(palette, status)
     }
 }
 
@@ -69,8 +97,8 @@ private fun ReceiptScanFailure(palette: AccountsPalette, status: ReceiptScanStat
     {
         ReceiptScanStatus.NOT_READABLE -> R.string.receipt_scan_not_readable
         ReceiptScanStatus.UNAVAILABLE -> R.string.receipt_scan_unavailable
-        ReceiptScanStatus.IDLE, ReceiptScanStatus.READING,
-        ReceiptScanStatus.MODEL_MISSING, ReceiptScanStatus.DOWNLOADING_MODEL, ReceiptScanStatus.MODEL_DOWNLOAD_FAILED -> return
+        ReceiptScanStatus.IDLE, ReceiptScanStatus.READING, ReceiptScanStatus.MODEL_MISSING,
+        ReceiptScanStatus.DOWNLOADING_MODEL, ReceiptScanStatus.MODEL_DOWNLOAD_FAILED -> return
     }
     Text(text = stringResource(message), color = palette.error, fontSize = 13.sp)
 }
