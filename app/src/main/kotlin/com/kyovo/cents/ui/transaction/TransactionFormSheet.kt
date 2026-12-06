@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kyovo.cents.BuildConfig
 import com.kyovo.cents.R
 import com.kyovo.cents.domain.model.Account
 import com.kyovo.cents.domain.model.AccountCurrency
@@ -184,7 +185,7 @@ fun TransactionFormSheet(
             {
                 ArchivedAccountNotice(palette, archivedOriginal.name.value)
             }
-            if (form.canScanReceipt)
+            if (BuildConfig.RECEIPT_SCANNING_ENABLED && form.canScanReceipt)
             {
                 ReceiptScanSection(
                     palette, receiptScan, receiptModelPercent, onScanReceipt, onDownloadReceiptModel, onDeclineReceiptModel

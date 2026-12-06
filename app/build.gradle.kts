@@ -74,7 +74,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "RECEIPT_SCANNING_ENABLED", "true")
+        }
         release {
+            buildConfigField("boolean", "RECEIPT_SCANNING_ENABLED", "false")
             optimization {
                 enable = true
             }
