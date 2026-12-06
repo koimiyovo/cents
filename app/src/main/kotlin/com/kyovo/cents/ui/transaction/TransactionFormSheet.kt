@@ -105,6 +105,8 @@ fun TransactionFormSheet(
     exchangeRates: ExchangeRates?,
     showErrors: Boolean,
     failure: SubmitFailure?,
+    receiptScan: ReceiptScanStatus,
+    onScanReceipt: (String) -> Unit,
     onFormChange: (TransactionFormState) -> Unit,
     onSubmit: () -> Unit,
     onDelete: () -> Unit,
@@ -178,6 +180,10 @@ fun TransactionFormSheet(
             if (archivedOriginal != null)
             {
                 ArchivedAccountNotice(palette, archivedOriginal.name.value)
+            }
+            if (!form.isEditing)
+            {
+                ReceiptScanSection(palette, receiptScan, onScanReceipt)
             }
             TypeSelector(
                 palette = palette,

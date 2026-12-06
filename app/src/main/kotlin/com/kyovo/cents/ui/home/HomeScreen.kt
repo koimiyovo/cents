@@ -813,6 +813,8 @@ fun HomeScreen(
             exchangeRates = exchangeRates,
             showErrors = formState.showErrors,
             failure = formState.failure,
+            receiptScan = formState.receiptScan,
+            onScanReceipt = formViewModel::scanReceipt,
             onFormChange = formViewModel::update,
             onSubmit = formViewModel::submit,
             onDelete = formViewModel::askToDelete,
