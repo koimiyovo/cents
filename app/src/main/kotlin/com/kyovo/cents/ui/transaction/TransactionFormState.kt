@@ -112,6 +112,8 @@ data class TransactionFormState(
 
     val isRepeating: Boolean get() = repeat != null && canRepeat
 
+    val canScanReceipt: Boolean get() = !isEditing && type == TransactionFormType.EXPENSE
+
     /** A transfer has no project, and a rule is not tied to one: neither the form of a transfer nor a repeating one offers it. */
     val canHaveProject: Boolean get() = type != TransactionFormType.TRANSFER && !isRepeating
 

@@ -196,4 +196,56 @@ class TransactionFormReceiptTest
         // Then
         assertThat(failure).isInstanceOf(IllegalArgumentException::class.java)
     }
+
+    @Test
+    fun `given a new expense when asking if a receipt can be scanned then it can`()
+    {
+        // Given
+        val form = emptyForm
+
+        // When
+        val canScan = form.canScanReceipt
+
+        // Then
+        assertThat(canScan).isTrue()
+    }
+
+    @Test
+    fun `given a new income when asking if a receipt can be scanned then it cannot`()
+    {
+        // Given
+        val form = emptyForm.copy(type = TransactionFormType.INCOME)
+
+        // When
+        val canScan = form.canScanReceipt
+
+        // Then
+        assertThat(canScan).isFalse()
+    }
+
+    @Test
+    fun `given a new transfer when asking if a receipt can be scanned then it cannot`()
+    {
+        // Given
+        val form = emptyForm.copy(type = TransactionFormType.TRANSFER)
+
+        // When
+        val canScan = form.canScanReceipt
+
+        // Then
+        assertThat(canScan).isFalse()
+    }
+
+    @Test
+    fun `given an expense being edited when asking if a receipt can be scanned then it cannot`()
+    {
+        // Given
+        val form = emptyForm.copy(editingId = TransactionId(UUID.randomUUID()))
+
+        // When
+        val canScan = form.canScanReceipt
+
+        // Then
+        assertThat(canScan).isFalse()
+    }
 }

@@ -184,7 +184,7 @@ fun TransactionFormSheet(
             {
                 ArchivedAccountNotice(palette, archivedOriginal.name.value)
             }
-            if (!form.isEditing)
+            if (form.canScanReceipt)
             {
                 ReceiptScanSection(
                     palette, receiptScan, receiptModelPercent, onScanReceipt, onDownloadReceiptModel, onDeclineReceiptModel
