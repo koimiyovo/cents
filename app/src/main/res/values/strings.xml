@@ -137,9 +137,6 @@
     <string name="receipt_model_body">Les reçus sont lus sur votre téléphone, sans rien envoyer. Il faut pour cela télécharger une seule fois le modèle d\'IA Gemma (2,6 Go) pour la lecture du fichier</string>
     <string name="receipt_model_metered">Vous êtes sur données mobiles : ce téléchargement peut consommer votre forfait.</string>
     <string name="receipt_model_failed">Le téléchargement a échoué. Vérifiez votre connexion puis réessayez.</string>
-    <string name="receipt_model_licence">Licence Gemma :</string>
-    <string name="receipt_model_terms">conditions d\'utilisation</string>
-    <string name="receipt_model_policy">politique d\'usage interdit</string>
     <string name="receipt_model_download">Télécharger</string>
     <string name="receipt_model_retry">Réessayer</string>
     <string name="receipt_model_downloading">Téléchargement du modèle… %1$d %%</string>

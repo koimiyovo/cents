@@ -15,10 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -26,9 +23,6 @@ import com.kyovo.cents.R
 import com.kyovo.cents.ui.common.SubmitButton
 import com.kyovo.cents.ui.home.AccountsPalette
 import com.kyovo.cents.ui.home.DialogCancelButton
-
-private const val GEMMA_TERMS_URL = "https://ai.google.dev/gemma/terms"
-private const val GEMMA_PROHIBITED_USE_URL = "https://ai.google.dev/gemma/prohibited_use_policy"
 
 @Composable
 internal fun ReceiptModelDialog(
@@ -71,7 +65,6 @@ internal fun ReceiptModelDialog(
             {
                 Text(text = stringResource(R.string.receipt_model_failed), color = palette.error, fontSize = 14.sp)
             }
-            GemmaLicenceLinks(palette)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp))
             {
                 SubmitButton(
@@ -86,21 +79,6 @@ internal fun ReceiptModelDialog(
             }
         }
     }
-}
-
-@Composable
-private fun GemmaLicenceLinks(palette: AccountsPalette)
-{
-    val label = stringResource(R.string.receipt_model_licence)
-    val terms = stringResource(R.string.receipt_model_terms)
-    val policy = stringResource(R.string.receipt_model_policy)
-    val text = buildAnnotatedString {
-        append("$label ")
-        withLink(LinkAnnotation.Url(GEMMA_TERMS_URL)) { append(terms) }
-        append(" · ")
-        withLink(LinkAnnotation.Url(GEMMA_PROHIBITED_USE_URL)) { append(policy) }
-    }
-    Text(text = text, color = palette.textMuted, fontSize = 12.sp)
 }
 
 private fun Context.isOnMeteredNetwork(): Boolean
