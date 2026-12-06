@@ -36,7 +36,9 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkS
 android {
     namespace = "com.kyovo.cents"
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 2
+        }
     }
 
     defaultConfig {
