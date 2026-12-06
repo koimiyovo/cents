@@ -66,6 +66,7 @@ class TransactionFormOpenInProjectTest
         FakeCreateProject(),
         NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
+        readReceipt = NoReceiptRead,
         now = { MOMENT },
     )
 

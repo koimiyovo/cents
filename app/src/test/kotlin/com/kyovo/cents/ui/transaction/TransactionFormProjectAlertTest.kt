@@ -109,6 +109,7 @@ class TransactionFormProjectAlertTest
         FakeCreateProject(),
         progress,
         getBudgetCalendar = CalendarMonths,
+        readReceipt = NoReceiptRead,
         now = { NOW },
     )
 

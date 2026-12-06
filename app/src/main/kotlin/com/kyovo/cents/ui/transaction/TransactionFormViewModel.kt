@@ -13,6 +13,8 @@ import com.kyovo.cents.domain.exception.DuplicateSubcategoryNameException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryEmojiException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryNameException
 import com.kyovo.cents.domain.exception.ProjectNotFoundException
+import com.kyovo.cents.domain.exception.ReceiptNotReadableException
+import com.kyovo.cents.domain.exception.ReceiptReaderUnavailableException
 import com.kyovo.cents.domain.exception.TransactionNotFoundException
 import com.kyovo.cents.domain.exception.ExchangeRateUnavailableException
 import com.kyovo.cents.domain.exception.InvalidTransferDestinationAmountException
@@ -25,6 +27,7 @@ import com.kyovo.cents.domain.model.BudgetAlertLevel
 import com.kyovo.cents.domain.model.DefaultSubcategories
 import com.kyovo.cents.domain.model.Emoji
 import com.kyovo.cents.domain.model.Project
+import com.kyovo.cents.domain.model.ReceiptDraft
 import com.kyovo.cents.domain.model.RecordableTransactionCategory
 import com.kyovo.cents.domain.model.Subcategory
 import com.kyovo.cents.domain.model.SubcategoryName
@@ -39,6 +42,7 @@ import com.kyovo.cents.domain.port.input.DeleteTransactionUseCase
 import com.kyovo.cents.domain.port.input.GetBudgetCalendarUseCase
 import com.kyovo.cents.domain.port.input.GetProjectProgressUseCase
 import com.kyovo.cents.domain.port.input.GenerateRecurringTransactionsUseCase
+import com.kyovo.cents.domain.port.input.ReadReceiptUseCase
 import com.kyovo.cents.domain.port.input.RecordTransactionUseCase
 import com.kyovo.cents.domain.port.input.RecordTransferUseCase
 import com.kyovo.cents.domain.port.input.UpdateTransactionUseCase
@@ -57,6 +61,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -112,6 +117,14 @@ data class NewSubcategoryDraft(
     val emoji: String? = null,
 )
 
+enum class ReceiptScanStatus
+{
+    IDLE,
+    READING,
+    NOT_READABLE,
+    UNAVAILABLE,
+}
+
 /**
  * [form] is null while the sheet is closed, so "is the sheet open" and its content can't disagree.
  * [confirmingDelete] is set while the user is being asked whether to delete the edited transaction.
@@ -128,6 +141,7 @@ data class TransactionFormUiState(
     val newSubcategory: NewSubcategoryDraft? = null,
     val newProject: NewProjectDraft? = null,
     val askNotificationPermission: Boolean = false,
+    val receiptScan: ReceiptScanStatus,
 )
 
 /**
@@ -150,11 +164,12 @@ class TransactionFormViewModel(
     private val createProject: CreateProjectUseCase,
     private val getProjectProgress: GetProjectProgressUseCase,
     private val getBudgetCalendar: GetBudgetCalendarUseCase,
+    private val readReceipt: ReadReceiptUseCase,
     private val now: () -> Instant = { Instant.now() },
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : ViewModel()
 {
-    private val _uiState = MutableStateFlow(TransactionFormUiState())
+    private val _uiState = MutableStateFlow(noFormState())
     val uiState: StateFlow<TransactionFormUiState> = _uiState.asStateFlow()
 
     // A channel, not a state: an alert is something that happened once, and it must reach the screen
@@ -197,6 +212,55 @@ class TransactionFormViewModel(
     // read with. Unknown accounts read as 2 decimals, like the euro.
     private var currencies: Map<AccountId, AccountCurrency> = emptyMap()
 
+    private fun noFormState(): TransactionFormUiState
+    {
+        return TransactionFormUiState(receiptScan = ReceiptScanStatus.IDLE)
+    }
+
+    private var receiptReading: Job? = null
+
+    fun scanReceipt(imageUri: String)
+    {
+        val state = _uiState.value
+        val form = state.form ?: return
+        if (form.isEditing) return
+        if (state.receiptScan == ReceiptScanStatus.READING) return
+
+        _uiState.update { it.copy(receiptScan = ReceiptScanStatus.READING) }
+        receiptReading = viewModelScope.launch { readReceiptOf(imageUri) }
+    }
+
+    private suspend fun readReceiptOf(imageUri: String)
+    {
+        try
+        {
+            fillFormFrom(readReceipt.read(imageUri))
+        }
+        catch (notReadable: ReceiptNotReadableException)
+        {
+            _uiState.update { it.copy(receiptScan = ReceiptScanStatus.NOT_READABLE) }
+        }
+        catch (unavailable: ReceiptReaderUnavailableException)
+        {
+            _uiState.update { it.copy(receiptScan = ReceiptScanStatus.UNAVAILABLE) }
+        }
+    }
+
+    private fun fillFormFrom(receipt: ReceiptDraft)
+    {
+        _uiState.update { state ->
+            val form = state.form ?: return@update state
+            val filled = form.withReceipt(receipt, fractionDigitsOf(form), now(), zone)
+            state.copy(form = filled, receiptScan = ReceiptScanStatus.IDLE)
+        }
+    }
+
+    private fun stopReadingReceipt()
+    {
+        receiptReading?.cancel()
+        receiptReading = null
+    }
+
     private fun fractionDigitsOf(form: TransactionFormState): Int =
         form.accountId?.let { currencies[it] }?.fractionDigits ?: 2
 
@@ -211,6 +275,7 @@ class TransactionFormViewModel(
     /** Opens a fresh form. Called when the user asks for a new transaction, never on recomposition. */
     fun open(accounts: List<Account>, preselectedAccountId: AccountId?, project: Project? = null)
     {
+        stopReadingReceipt()
         editedTransaction = null
         accountRequest = null
         currencies = accounts.associate { it.id to it.currency }
@@ -220,6 +285,7 @@ class TransactionFormViewModel(
             .filter { project == null || it.currency == project.currency }
             .singleOrNull()?.id
         _uiState.value = TransactionFormUiState(
+            receiptScan = ReceiptScanStatus.IDLE,
             form = TransactionFormState.initial(
                 accounts = accounts,
                 preselectedAccountId = preselectedAccountId ?: onlyAccountId,
@@ -243,12 +309,16 @@ class TransactionFormViewModel(
     {
         // Only incomes and expenses can be edited; anything else (a transfer, an opening deposit) is ignored.
         if (!canEditTransaction(transaction)) return
+        stopReadingReceipt()
         editedTransaction = transaction
         accountRequest = null
         currencies = accounts.associate { it.id to it.currency }
         val digits = currencies[transaction.accountId]?.fractionDigits ?: 2
         _uiState.value =
-            TransactionFormUiState(form = TransactionFormState.editing(transaction, subcategory, project, digits))
+            TransactionFormUiState(
+                receiptScan = ReceiptScanStatus.IDLE,
+                form = TransactionFormState.editing(transaction, subcategory, project, digits)
+            )
     }
 
     /**
@@ -305,10 +375,11 @@ class TransactionFormViewModel(
 
     fun close()
     {
+        stopReadingReceipt()
         editedTransaction = null
         accountRequest = null
         currencies = emptyMap()
-        _uiState.value = TransactionFormUiState()
+        _uiState.value = noFormState()
     }
 
     /** Opens the "new subcategory" dialog. Nothing to do for a transfer, which has no subcategory. */

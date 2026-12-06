@@ -49,6 +49,7 @@ import com.kyovo.cents.application.usecase.ListTransactionsService
 import com.kyovo.cents.application.usecase.NotifyBudgetAlertsService
 import com.kyovo.cents.application.usecase.NotifyDueRecurringTransactionsService
 import com.kyovo.cents.application.usecase.OpenAccountService
+import com.kyovo.cents.application.usecase.ReadReceiptService
 import com.kyovo.cents.application.usecase.RecordTransactionService
 import com.kyovo.cents.application.usecase.RecordTransferService
 import com.kyovo.cents.application.usecase.ReorderAccountsService
@@ -92,6 +93,7 @@ import com.kyovo.cents.domain.port.input.ListTransactionsUseCase
 import com.kyovo.cents.domain.port.input.NotifyBudgetAlertUseCase
 import com.kyovo.cents.domain.port.input.NotifyDueRecurringTransactionsUseCase
 import com.kyovo.cents.domain.port.input.OpenAccountUseCase
+import com.kyovo.cents.domain.port.input.ReadReceiptUseCase
 import com.kyovo.cents.domain.port.input.RecordTransactionUseCase
 import com.kyovo.cents.domain.port.input.RecordTransferUseCase
 import com.kyovo.cents.domain.port.input.ReorderAccountsUseCase
@@ -109,6 +111,15 @@ import com.kyovo.cents.infrastructure.id.UuidRecurringTransactionIdGenerator
 import com.kyovo.cents.infrastructure.id.UuidSubcategoryIdGenerator
 import com.kyovo.cents.infrastructure.id.UuidTransactionIdGenerator
 import com.kyovo.cents.infrastructure.persistence.room.RoomPersistence
+import com.kyovo.cents.infrastructure.receipt.FallbackReceiptAnswerSource
+import com.kyovo.cents.infrastructure.receipt.GeminiNanoAnswerSource
+import com.kyovo.cents.infrastructure.receipt.LiteRtLmAnswerSource
+import com.kyovo.cents.infrastructure.receipt.MlKitTextSource
+import com.kyovo.cents.infrastructure.receipt.OnDeviceReceiptReader
+import com.kyovo.cents.infrastructure.receipt.ReceiptDraftParser
+import com.kyovo.cents.infrastructure.receipt.ReceiptDraftVerifier
+import com.kyovo.cents.infrastructure.receipt.ReceiptPrompt
+import java.io.File
 import com.kyovo.cents.application.usecase.ExportDataService
 import com.kyovo.cents.application.usecase.ExportTransactionsCsvService
 import com.kyovo.cents.application.usecase.ImportDataService
@@ -124,6 +135,7 @@ import com.kyovo.cents.ui.backup.BackupFiles
 import com.kyovo.cents.ui.backup.DataStoreAutomaticBackupSettings
 import com.kyovo.cents.ui.backup.automaticBackupDataStore
 import com.kyovo.cents.domain.port.output.MainCurrencyRepository
+import com.kyovo.cents.domain.port.output.ReceiptReader
 import com.kyovo.cents.domain.port.output.TransactionRepository
 import com.kyovo.cents.ui.settings.DataStoreMainCurrency
 import com.kyovo.cents.ui.settings.mainCurrencyDataStore
@@ -144,6 +156,7 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     private companion object
     {
         const val FRANKFURTER_URL = "https://api.frankfurter.dev"
+        const val RECEIPT_MODEL_FILE_NAME = "receipt-model.litertlm"
     }
 
     private val accountRepository = persistence.accounts
@@ -175,6 +188,18 @@ class AppContainer(context: Context, persistence: RoomPersistence)
         GetTotalBalanceService(accountRepository, transactionRepository, mainCurrency, exchangeRateRepository)
     val refreshExchangeRates: RefreshExchangeRatesUseCase =
         RefreshExchangeRatesService(FrankfurterExchangeRateProvider.create(FRANKFURTER_URL), exchangeRateRepository)
+
+    private val receiptReader: ReceiptReader = OnDeviceReceiptReader(
+        MlKitTextSource(context),
+        FallbackReceiptAnswerSource(
+            GeminiNanoAnswerSource(),
+            LiteRtLmAnswerSource(File(context.filesDir, RECEIPT_MODEL_FILE_NAME), context.cacheDir)
+        ),
+        ReceiptPrompt(),
+        ReceiptDraftParser(),
+        ReceiptDraftVerifier()
+    )
+    val readReceipt: ReadReceiptUseCase = ReadReceiptService(receiptReader)
 
     val listAccounts: ListAccountsUseCase = ListAccountsService(accountRepository)
     val listArchivedAccounts: ListArchivedAccountsUseCase =

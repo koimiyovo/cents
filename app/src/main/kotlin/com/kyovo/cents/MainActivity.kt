@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
                     createProject = appContainer.createProject,
                     getProjectProgress = appContainer.getProjectProgress,
                     getBudgetCalendar = appContainer.getBudgetCalendar,
+                    readReceipt = appContainer.readReceipt,
                 )
             }
         }

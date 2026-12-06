@@ -134,6 +134,7 @@ class TransactionFormBudgetAlertTest
         FakeCreateProject(),
         NoProjectProgress,
         getBudgetCalendar = calendar,
+        readReceipt = NoReceiptRead,
         now = { NOW },
         zone = PARIS,
     )

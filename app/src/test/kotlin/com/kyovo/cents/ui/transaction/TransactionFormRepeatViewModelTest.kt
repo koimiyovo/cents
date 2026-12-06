@@ -80,6 +80,7 @@ class TransactionFormRepeatViewModelTest
         createProject = FakeCreateProject(),
         getProjectProgress = NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
+        readReceipt = NoReceiptRead,
         now = { NOW },
         zone = PARIS,
     )

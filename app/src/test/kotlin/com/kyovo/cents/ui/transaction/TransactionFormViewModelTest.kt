@@ -171,6 +171,7 @@ class TransactionFormViewModelTest
         FakeCreateProject(),
         NoProjectProgress,
         getBudgetCalendar = CalendarMonths,
+        readReceipt = NoReceiptRead,
         now = { NOW },
     )
 
