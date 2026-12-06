@@ -174,7 +174,7 @@ class AppContainer(context: Context, persistence: RoomPersistence)
     val getTotalBalance: GetTotalBalanceUseCase =
         GetTotalBalanceService(accountRepository, transactionRepository, mainCurrency, exchangeRateRepository)
     val refreshExchangeRates: RefreshExchangeRatesUseCase =
-        RefreshExchangeRatesService(FrankfurterExchangeRateProvider(FRANKFURTER_URL), exchangeRateRepository)
+        RefreshExchangeRatesService(FrankfurterExchangeRateProvider.create(FRANKFURTER_URL), exchangeRateRepository)
 
     val listAccounts: ListAccountsUseCase = ListAccountsService(accountRepository)
     val listArchivedAccounts: ListArchivedAccountsUseCase =

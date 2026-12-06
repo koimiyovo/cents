@@ -19,12 +19,18 @@ import java.util.concurrent.TimeUnit
  */
 class FrankfurterExchangeRateProvider(
     private val baseUrl: String,
-    private val client: OkHttpClient = defaultClient(),
-    private val parser: FrankfurterRatesParser = FrankfurterRatesParser()
+    private val client: OkHttpClient,
+    private val parser: FrankfurterRatesParser
 ) : ExchangeRateProvider
 {
     companion object
     {
+        /** The provider the app uses: the [defaultClient] and the standard parser. */
+        fun create(baseUrl: String): FrankfurterExchangeRateProvider
+        {
+            return FrankfurterExchangeRateProvider(baseUrl, defaultClient(), FrankfurterRatesParser())
+        }
+
         /** The whole call, from connecting to the last byte, may take ten seconds: it runs in the background. */
         fun defaultClient(): OkHttpClient
         {

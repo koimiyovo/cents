@@ -78,14 +78,15 @@ class RoomPersistenceTest
         persistence.accounts.save(anAccount(1))
 
         // WHEN a unit of work adds another one through the same repository, and fails
-        runCatching {
+        val failure = runCatching {
             persistence.unitOfWork.execute {
                 persistence.accounts.save(anAccount(2))
                 error("boom")
             }
-        }
+        }.exceptionOrNull()
 
-        // THEN the rollback undid the write made through the repository
+        // THEN the unit of work failed, and the rollback undid the write made through the repository
+        assertThat(failure).hasMessage("boom")
         assertThat(persistence.accounts.findAll()).containsExactly(anAccount(1))
     }
 
@@ -105,14 +106,15 @@ class RoomPersistenceTest
         persistence.projects.save(japan)
 
         // WHEN a unit of work adds another one through the same repository, and fails
-        runCatching {
+        val failure = runCatching {
             persistence.unitOfWork.execute {
                 persistence.projects.save(kitchen)
                 error("boom")
             }
-        }
+        }.exceptionOrNull()
 
-        // THEN the rollback undid the write
+        // THEN the unit of work failed, and the rollback undid the write
+        assertThat(failure).hasMessage("boom")
         assertThat(persistence.projects.findAll()).containsExactly(japan)
     }
 

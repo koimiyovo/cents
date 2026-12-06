@@ -25,7 +25,7 @@ class FrankfurterLiveTest
     fun `the real API still answers what the app reads`() = realTime()
     {
         // WHEN the rates are asked from the real service
-        val rates = FrankfurterExchangeRateProvider("https://api.frankfurter.dev").fetchLatest()
+        val rates = FrankfurterExchangeRateProvider.create("https://api.frankfurter.dev").fetchLatest()
 
         // THEN every currency fetched is there, with a usable rate
         assertThat(rates.perEuro).containsOnlyKeys(AccountCurrency.CAD, AccountCurrency.GBP, AccountCurrency.USD)

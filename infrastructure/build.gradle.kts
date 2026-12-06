@@ -40,8 +40,6 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.okhttp.coroutines)
-    implementation(libs.okhttp)
-    implementation(libs.okhttp.coroutines)
     ksp(libs.androidx.room3.compiler)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.assertj.core)

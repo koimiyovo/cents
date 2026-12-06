@@ -37,7 +37,7 @@ class FrankfurterExchangeRateProviderTest
         server.close()
     }
 
-    private fun provider() = FrankfurterExchangeRateProvider(baseUrl = server.url("/").toString())
+    private fun provider() = FrankfurterExchangeRateProvider.create(baseUrl = server.url("/").toString())
 
     @Test
     fun `fetches the latest rates the server answers`() = realTime()
@@ -137,8 +137,8 @@ class FrankfurterExchangeRateProviderTest
         val withoutSlash = server.url("/").toString().trimEnd('/')
 
         // WHEN
-        FrankfurterExchangeRateProvider(baseUrl = withoutSlash).fetchLatest()
-        FrankfurterExchangeRateProvider(baseUrl = "$withoutSlash/").fetchLatest()
+        FrankfurterExchangeRateProvider.create(baseUrl = withoutSlash).fetchLatest()
+        FrankfurterExchangeRateProvider.create(baseUrl = "$withoutSlash/").fetchLatest()
 
         // THEN both reach the same path
         assertThat(server.takeRequest().url.encodedPath).isEqualTo("/v2/rates")
@@ -237,7 +237,8 @@ class FrankfurterExchangeRateProviderTest
         )
         val impatient = FrankfurterExchangeRateProvider(
             baseUrl = server.url("/").toString(),
-            client = OkHttpClient.Builder().callTimeout(500, TimeUnit.MILLISECONDS).build()
+            client = OkHttpClient.Builder().callTimeout(500, TimeUnit.MILLISECONDS).build(),
+            parser = FrankfurterRatesParser()
         )
 
         // WHEN / THEN
