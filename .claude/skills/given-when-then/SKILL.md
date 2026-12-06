@@ -11,7 +11,7 @@ Every test has three visibly separate blocks, in this order, each marked with a 
 
 ```kotlin
 @Test
-fun `rejects a negative amount`()
+fun `given a negative amount when validating the form then it is rejected`()
 {
     // Given
     val form = TransactionForm(amount = "-5")
@@ -32,7 +32,9 @@ fun `rejects a negative amount`()
 ## Rules
 
 - One behaviour per test. If `Then` checks unrelated things, split the test.
-- Name the test after the behaviour, as a backtick sentence: `` `rejects a negative amount` ``. Not `test1`, not `testValidate`.
+- Name the test with the same three parts as its body, as a backtick sentence: `` `given <the state> when <the action> then <the outcome>` ``, e.g. `` `given a negative amount when validating the form then it is rejected` ``. Not `test1`, not `testValidate`.
+- The name and the three blocks tell the same story: the `given` part names what `// Given` sets up, the `when` part is the one action of `// When`, the `then` part is what `// Then` asserts.
+- A test with no `// Given` is named `` `when <the action> then <the outcome>` ``.
 - Share constants through private properties; build per-test data in `Given`. Keep tests independent: no order, no shared mutable state.
 - Prefer fakes over mocks. Assert on results and state, not on interactions, unless the interaction is the behaviour.
 - Assert with AssertJ (`assertThat`). Coroutines: `runTest`; view models: `@ExtendWith(MainDispatcherExtension::class)`.

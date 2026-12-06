@@ -28,7 +28,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `fills the amount with the receipt total`()
+    fun `given a receipt with a total when filling the form then the amount is the total`()
     {
         // Given
         val receipt = receipt(merchant = null, date = null, total = BigDecimal("12.5"))
@@ -41,7 +41,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `fills the title with the merchant`()
+    fun `given a receipt with a merchant when filling the form then the title is the merchant`()
     {
         // Given
         val receipt = receipt(merchant = "Boulangerie Dupont", date = null, total = null)
@@ -54,7 +54,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `puts the transaction on the day of the receipt`()
+    fun `given a receipt with a date when filling the form then the transaction is on that day`()
     {
         // Given
         val receipt = receipt(merchant = null, date = LocalDate.of(2026, 12, 3), total = null)
@@ -67,7 +67,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `reads the amount with the decimals of the currency`()
+    fun `given a currency without decimals when filling the form then the amount has no decimals`()
     {
         // Given
         val receipt = receipt(merchant = null, date = null, total = BigDecimal("1500"))
@@ -80,7 +80,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `turns a form on another kind of movement into an expense`()
+    fun `given a transfer form when filling it from a receipt then it becomes an expense`()
     {
         // Given
         val transferForm = emptyForm.copy(type = TransactionFormType.TRANSFER)
@@ -94,7 +94,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `leaves what the user chose alone`()
+    fun `given an account and a subcategory and a project and a description when filling the form then they are left alone`()
     {
         // Given
         val account = AccountId(UUID.fromString("11111111-1111-1111-1111-111111111111"))
@@ -116,7 +116,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `leaves the form as it was when the receipt gave nothing`()
+    fun `given a receipt that gave nothing when filling the form then the form is unchanged`()
     {
         // Given
         val typed = emptyForm.copy(amountText = "5,00", title = "Café")
@@ -130,7 +130,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `ignores a blank merchant`()
+    fun `given a blank merchant when filling the form then the title is kept`()
     {
         // Given
         val typed = emptyForm.copy(title = "Café")
@@ -144,7 +144,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `trims the merchant`()
+    fun `given a merchant with surrounding spaces when filling the form then the title is trimmed`()
     {
         // Given
         val receipt = receipt(merchant = "  Boulangerie Dupont \n", date = null, total = null)
@@ -157,7 +157,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `does not fill a total with more decimals than the currency has`()
+    fun `given a total with more decimals than the currency when filling the form then the amount is left empty`()
     {
         // Given
         val receipt = receipt(merchant = null, date = null, total = BigDecimal("12.345"))
@@ -170,7 +170,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `does not fill a total that is zero or negative`()
+    fun `given a zero or a negative total when filling the form then the amount is left empty`()
     {
         // Given
         val zero = receipt(merchant = null, date = null, total = BigDecimal.ZERO)
@@ -185,7 +185,7 @@ class TransactionFormReceiptTest
     }
 
     @Test
-    fun `refuses to fill the form of an existing transaction`()
+    fun `given the form of an existing transaction when filling it from a receipt then it is refused`()
     {
         // Given
         val editing = emptyForm.copy(editingId = TransactionId(UUID.fromString("33333333-3333-3333-3333-333333333333")))
