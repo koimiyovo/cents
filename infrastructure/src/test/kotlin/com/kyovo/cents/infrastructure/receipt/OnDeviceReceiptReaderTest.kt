@@ -42,20 +42,34 @@ class OnDeviceReceiptReaderTest
 
     private fun readerOf(textSource: ReceiptTextSource, answerSource: ReceiptAnswerSource): OnDeviceReceiptReader
     {
-        return OnDeviceReceiptReader(textSource, answerSource, ReceiptPrompt(), ReceiptDraftParser())
+        return OnDeviceReceiptReader(textSource, answerSource, ReceiptPrompt(), ReceiptDraftParser(), ReceiptDraftVerifier())
     }
 
     @Test
     fun `given a picture and the model's answer when reading then the draft is what the answer says`() = runTest()
     {
         // Given
-        val reader = readerOf(FakeTextSource("CARREFOUR TOTAL 23,40"), FakeAnswerSource(answer))
+        val reader = readerOf(FakeTextSource("CARREFOUR 03/12/2026 TOTAL 23,40"), FakeAnswerSource(answer))
 
         // When
         val draft = reader.read("content://receipt/1")
 
         // Then
         assertThat(draft).isEqualTo(ReceiptDraft("Carrefour", LocalDate.of(2026, 12, 3), BigDecimal("23.4")))
+    }
+
+    @Test
+    fun `given a total that the receipt does not show when reading then the draft has no total`() = runTest()
+    {
+        // Given
+        val wrongTotal = """{"merchant":"Carrefour","date":"2026-12-03","total":2340}"""
+        val reader = readerOf(FakeTextSource("CARREFOUR 03/12/2026 TOTAL 23,40"), FakeAnswerSource(wrongTotal))
+
+        // When
+        val draft = reader.read("content://receipt/1")
+
+        // Then
+        assertThat(draft.total).isNull()
     }
 
     @Test

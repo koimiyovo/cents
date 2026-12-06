@@ -8,7 +8,8 @@ class OnDeviceReceiptReader(
     private val textSource: ReceiptTextSource,
     private val answerSource: ReceiptAnswerSource,
     private val prompt: ReceiptPrompt,
-    private val parser: ReceiptDraftParser
+    private val parser: ReceiptDraftParser,
+    private val verifier: ReceiptDraftVerifier
 ) : ReceiptReader
 {
     override suspend fun read(imageUri: String): ReceiptDraft
@@ -20,7 +21,7 @@ class OnDeviceReceiptReader(
         }
 
         val answer = answerSource.answerTo(prompt.build(receiptText))
-        return parseAnswer(answer)
+        return verifier.verify(parseAnswer(answer), receiptText)
     }
 
     private fun parseAnswer(answer: String): ReceiptDraft
