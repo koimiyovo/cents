@@ -597,46 +597,65 @@ class TransactionFormViewModel(
     {
         val form = _uiState.value.form ?: return
         val submission = form.stampedAt(now(), zone).submit(zone, fractionDigitsOf(form), destinationFractionDigitsOf(form))
+        if (submission is FormSubmission.Invalid)
+        {
+            _uiState.update { it.copy(showErrors = true) }
+            return
+        }
+
         // The project this save may bring up a band, and where it stood before: told about only if the save goes through.
         val watched = form.project.takeIf { submission is FormSubmission.Record || submission is FormSubmission.Update }
         val levelBefore = watched?.let { alertLevelOf(it) }
-        try
-        {
-            when (submission)
-            {
-                is FormSubmission.Invalid ->
-                {
-                    _uiState.update { it.copy(showErrors = true) }
-                    return
-                }
-
-                is FormSubmission.Record -> recordTransaction.record(submission.command)
-                is FormSubmission.Repeat -> createRecurringTransaction.create(submission.command)
-                is FormSubmission.Transfer -> recordTransfer.record(submission.command)
-                is FormSubmission.Update -> updateTransaction.update(submission.command)
-            }
-        }
-        catch (exception: Exception)
-        {
-            val failure = submitFailureCausedBy(exception) ?: throw exception
-            _uiState.update { it.copy(failure = failure) }
-            return
-        }
+        if (!wasWritten(submission)) return
 
         // Close only once the write went through.
         close()
 
         if (submission is FormSubmission.Repeat)
         {
-            // The rule will notify the user the day it falls, which needs the permission: ask now, while they have
-            // just asked for it. Then record what is already due (a rule starting today has its first transaction
-            // now; one starting later waits for its month): generation otherwise runs only at launch and once a day.
-            // The sheet is already closed, so none of this keeps the user waiting.
-            _uiState.update { it.copy(askNotificationPermission = true) }
-            generateRecurringTransactions.generate()
+            afterRepeatingRuleCreated()
             return
         }
 
+        reportBudgetAlertsIfSpending(submission)
+        suggestCycleStartIfSalary(submission)
+        if (watched != null) reportProjectAlert(watched, levelBefore)
+    }
+
+    private suspend fun wasWritten(submission: FormSubmission): Boolean
+    {
+        try
+        {
+            when (submission)
+            {
+                is FormSubmission.Record -> recordTransaction.record(submission.command)
+                is FormSubmission.Repeat -> createRecurringTransaction.create(submission.command)
+                is FormSubmission.Transfer -> recordTransfer.record(submission.command)
+                is FormSubmission.Update -> updateTransaction.update(submission.command)
+                is FormSubmission.Invalid -> return false
+            }
+        }
+        catch (exception: Exception)
+        {
+            val failure = submitFailureCausedBy(exception) ?: throw exception
+            _uiState.update { it.copy(failure = failure) }
+            return false
+        }
+        return true
+    }
+
+    private suspend fun afterRepeatingRuleCreated()
+    {
+        // The rule will notify the user the day it falls, which needs the permission: ask now, while they have
+        // just asked for it. Then record what is already due (a rule starting today has its first transaction
+        // now; one starting later waits for its month): generation otherwise runs only at launch and once a day.
+        // The sheet is already closed, so none of this keeps the user waiting.
+        _uiState.update { it.copy(askNotificationPermission = true) }
+        generateRecurringTransactions.generate()
+    }
+
+    private suspend fun reportBudgetAlertsIfSpending(submission: FormSubmission)
+    {
         // Only spending can cross a budget: an income or a transfer cannot.
         val spentOn = when (submission)
         {
@@ -645,22 +664,26 @@ class TransactionFormViewModel(
             else                     -> null
         }
         if (spentOn != null) reportBudgetAlerts(spentOn)
+    }
 
+    private suspend fun suggestCycleStartIfSalary(submission: FormSubmission)
+    {
         // A new salary may be the pay that opens a budget cycle. Only the salary, for now: any income close to a
         // cycle's start would ask too often.
-        if (submission is FormSubmission.Record && submission.command.category == RecordableTransactionCategory.INCOME &&
-            submission.command.subcategoryId == DefaultSubcategories.SALARY_ID)
-        {
-            val calendar = getBudgetCalendar.observe().first()
-            cycleStartSuggestion(submission.command.date.atZone(zone).toLocalDate(), calendar)
-                ?.let { _cycleStartSuggestions.send(it) }
-        }
+        if (submission !is FormSubmission.Record) return
+        val isSalary = submission.command.category == RecordableTransactionCategory.INCOME &&
+            submission.command.subcategoryId == DefaultSubcategories.SALARY_ID
+        if (!isSalary) return
 
+        val calendar = getBudgetCalendar.observe().first()
+        cycleStartSuggestion(submission.command.date.atZone(zone).toLocalDate(), calendar)
+            ?.let { _cycleStartSuggestions.send(it) }
+    }
+
+    private suspend fun reportProjectAlert(watched: Project, levelBefore: BudgetAlertLevel?)
+    {
         // A project is brought up a band by an expense or a smaller refund alike: the levels decide, not the kind.
-        if (watched != null)
-        {
-            newlyReachedLevel(levelBefore, alertLevelOf(watched))?.let { _projectAlerts.send(ProjectAlert(watched, it)) }
-        }
+        newlyReachedLevel(levelBefore, alertLevelOf(watched))?.let { _projectAlerts.send(ProjectAlert(watched, it)) }
     }
 
     /** Where the project stands against its target right now; null without a target, below 80 %, or unknown. */
