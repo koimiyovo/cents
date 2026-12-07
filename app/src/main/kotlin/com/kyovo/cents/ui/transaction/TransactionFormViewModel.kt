@@ -2,25 +2,16 @@ package com.kyovo.cents.ui.transaction
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kyovo.cents.domain.exception.AccountNotFoundException
 import com.kyovo.cents.domain.exception.CannotDeleteInitialDepositException
 import com.kyovo.cents.domain.exception.CannotDeleteTransferException
-import com.kyovo.cents.domain.exception.CannotRecordTransactionOnArchivedAccountException
-import com.kyovo.cents.domain.exception.CannotUpdateInitialDepositException
-import com.kyovo.cents.domain.exception.CannotUpdateTransferException
 import com.kyovo.cents.domain.exception.DuplicateProjectNameException
 import com.kyovo.cents.domain.exception.DuplicateSubcategoryNameException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryEmojiException
 import com.kyovo.cents.domain.exception.InvalidSubcategoryNameException
-import com.kyovo.cents.domain.exception.ProjectNotFoundException
 import com.kyovo.cents.domain.exception.ReceiptModelDownloadFailedException
 import com.kyovo.cents.domain.exception.ReceiptModelNotDownloadedException
 import com.kyovo.cents.domain.exception.ReceiptNotReadableException
 import com.kyovo.cents.domain.exception.ReceiptReaderUnavailableException
-import com.kyovo.cents.domain.exception.TransactionNotFoundException
-import com.kyovo.cents.domain.exception.ExchangeRateUnavailableException
-import com.kyovo.cents.domain.exception.InvalidTransferDestinationAmountException
-import com.kyovo.cents.domain.exception.TransferToSameAccountException
 import com.kyovo.cents.domain.model.Account
 import com.kyovo.cents.domain.model.AccountCurrency
 import com.kyovo.cents.domain.model.AccountId
@@ -688,43 +679,11 @@ class TransactionFormViewModel(
                 is FormSubmission.Transfer -> recordTransfer.record(submission.command)
                 is FormSubmission.Update -> updateTransaction.update(submission.command)
             }
-        } catch (_: AccountNotFoundException)
+        }
+        catch (exception: Exception)
         {
-            _uiState.update { it.copy(failure = SubmitFailure.ACCOUNT_NOT_FOUND) }
-            return
-        } catch (_: CannotRecordTransactionOnArchivedAccountException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.ARCHIVED_ACCOUNT) }
-            return
-        } catch (_: ExchangeRateUnavailableException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.RATE_UNAVAILABLE) }
-            return
-        } catch (_: InvalidTransferDestinationAmountException)
-        {
-            // Not reachable from this form (the field is ignored within one currency), but never a crash.
-            _uiState.update { it.copy(failure = SubmitFailure.TRANSACTION_UNAVAILABLE) }
-            return
-        } catch (_: TransferToSameAccountException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.SAME_ACCOUNT) }
-            return
-        } catch (_: ProjectNotFoundException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.PROJECT_NOT_FOUND) }
-            return
-        } catch (_: TransactionNotFoundException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.TRANSACTION_UNAVAILABLE) }
-            return
-        } catch (_: CannotUpdateInitialDepositException)
-        {
-            _uiState.update { it.copy(failure = SubmitFailure.TRANSACTION_UNAVAILABLE) }
-            return
-        } catch (_: CannotUpdateTransferException)
-        {
-            // Same as for deleting: not reachable from this form, but never a crash.
-            _uiState.update { it.copy(failure = SubmitFailure.TRANSACTION_UNAVAILABLE) }
+            val failure = submitFailureCausedBy(exception) ?: throw exception
+            _uiState.update { it.copy(failure = failure) }
             return
         }
 
